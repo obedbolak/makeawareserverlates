@@ -1,0 +1,195 @@
+//src/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============ USERS & AUTH ============
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  password     String
+  fullName     String   @map("full_name")
+  phone        String?
+  role         Role     @default(DATA_CLERK)
+  artNumber    String?  @unique @map("art_number") // For patients
+  dateOfBirth  String?  @map("date_of_birth")
+  isActive     Boolean  @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  refreshTokens RefreshToken[]
+  createdPatients Patient[] @relation("CreatedBy")
+  sentReminders   Reminder[] @relation("SentBy")
+
+  @@map("users")
+}
+
+enum Role {
+  PATIENT
+  DATA_CLERK
+  CLINICIAN
+  ADMIN
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ============ PATIENTS ============
+
+model Patient {
+  id                  String      @id @default(uuid())
+  uniqueCode          String      @unique @map("unique_code")
+  fullName            String      @map("full_name")
+  dateOfBirth         String      @map("date_of_birth")
+  gender              Gender
+  phone               String
+  alternatePhone      String?     @map("alternate_phone")
+  address             String?
+  artStartDate        String      @map("art_start_date")
+  currentRegimen      String      @map("current_regimen")
+  artStatus           ArtStatus   @default(ACTIVE) @map("art_status")
+  nextAppointmentDate String?     @map("next_appointment_date")
+  createdById         String?     @map("created_by_id")
+  createdAt           DateTime    @default(now()) @map("created_at")
+  updatedAt           DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  createdBy    User?         @relation("CreatedBy", fields: [createdById], references: [id])
+  appointments Appointment[]
+  reminders    Reminder[]
+  viralLoads   ViralLoad[]
+
+  @@index([artStatus])
+  @@index([nextAppointmentDate])
+  @@index([uniqueCode])
+  @@map("patients")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum ArtStatus {
+  ACTIVE
+  DEFAULTER
+  LOST_TO_FOLLOW_UP
+  TRANSFERRED
+  DECEASED
+}
+
+// ============ APPOINTMENTS ============
+
+model Appointment {
+  id            String            @id @default(uuid())
+  patientId     String            @map("patient_id")
+  type          AppointmentType
+  scheduledDate String            @map("scheduled_date")
+  status        AppointmentStatus @default(SCHEDULED)
+  reminderSent  Boolean           @default(false) @map("reminder_sent")
+  notes         String?
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  reminders Reminder[]
+
+  @@index([scheduledDate])
+  @@index([status])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+enum AppointmentType {
+  DRUG_PICKUP
+  VIRAL_LOAD
+  CLINICAL_REVIEW
+  COUNSELING
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  MISSED
+  CANCELLED
+}
+
+// ============ REMINDERS ============
+
+model Reminder {
+  id            String         @id @default(uuid())
+  patientId     String         @map("patient_id")
+  appointmentId String?        @map("appointment_id")
+  phone         String
+  message       String
+  type          ReminderType   @default(APPOINTMENT)
+  status        ReminderStatus @default(PENDING)
+  scheduledAt   String         @map("scheduled_at")
+  sentAt        String?        @map("sent_at")
+  sentById      String?        @map("sent_by_id")
+  errorMessage  String?        @map("error_message")
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  // Relations
+  patient     Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  sentBy      User?        @relation("SentBy", fields: [sentById], references: [id])
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@map("reminders")
+}
+
+enum ReminderType {
+  APPOINTMENT
+  DRUG_PICKUP
+  ADHERENCE
+  CUSTOM
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+}
+
+// ============ VIRAL LOADS ============
+
+model ViralLoad {
+  id        String          @id @default(uuid())
+  patientId String          @map("patient_id")
+  testDate  String          @map("test_date")
+  result    Float
+  status    ViralLoadStatus
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  // Relations
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+  @@map("viral_loads")
+}
+
+enum ViralLoadStatus {
+  SUPPRESSED
+  UNSUPPRESSED
+}
