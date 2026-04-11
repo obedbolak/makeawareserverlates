@@ -143,6 +143,39 @@ export const authService = {
       data: { lastLoginAt: new Date() },
     });
 
+    let patientData: any = {};
+
+    if (user.role === "PATIENT" && user.artNumber) {
+      const patient = await prisma.patient.findUnique({
+        where: { uniqueCode: user.artNumber },
+        select: {
+          uniqueCode: true,
+          artStartDate: true,
+          currentRegimen: true,
+          treatmentLine: true,
+          artStatus: true,
+          address: true,
+          alternatePhone: true,
+          dateOfBirth: true,
+          gender: true,
+        },
+      });
+
+      if (patient) {
+        patientData = {
+          uniqueCode: patient.uniqueCode,
+          artStartDate: patient.artStartDate,
+          currentRegimen: patient.currentRegimen,
+          treatmentLine: patient.treatmentLine.toLowerCase(),
+          artStatus: patient.artStatus.toLowerCase(),
+          address: patient.address ?? undefined,
+          alternatePhone: patient.alternatePhone ?? undefined,
+          dateOfBirth: user.dateOfBirth || patient.dateOfBirth,
+          gender: patient.gender.toLowerCase(),
+        };
+      }
+    }
+
     return {
       token: tokens.accessToken,
       refreshToken: tokens.refreshToken,
@@ -154,6 +187,7 @@ export const authService = {
         phone: user.phone,
         artNumber: user.artNumber,
         dateOfBirth: user.dateOfBirth,
+        ...patientData,
       },
     };
   },
@@ -261,10 +295,41 @@ export const authService = {
       throw new AppError("User not found", 404);
     }
 
-    return {
+    const profile: any = {
       ...user,
       role: user.role.toLowerCase(),
     };
+
+    if (user.role === "PATIENT" && user.artNumber) {
+      const patient = await prisma.patient.findUnique({
+        where: { uniqueCode: user.artNumber },
+        select: {
+          uniqueCode: true,
+          artStartDate: true,
+          currentRegimen: true,
+          treatmentLine: true,
+          artStatus: true,
+          address: true,
+          alternatePhone: true,
+          dateOfBirth: true,
+          gender: true,
+        },
+      });
+
+      if (patient) {
+        profile.uniqueCode = patient.uniqueCode;
+        profile.artStartDate = patient.artStartDate;
+        profile.currentRegimen = patient.currentRegimen;
+        profile.treatmentLine = patient.treatmentLine.toLowerCase();
+        profile.artStatus = patient.artStatus.toLowerCase();
+        profile.address = patient.address ?? undefined;
+        profile.alternatePhone = patient.alternatePhone ?? undefined;
+        profile.dateOfBirth = profile.dateOfBirth || patient.dateOfBirth;
+        profile.gender = patient.gender.toLowerCase();
+      }
+    }
+
+    return profile;
   },
 
   async updateProfile(
