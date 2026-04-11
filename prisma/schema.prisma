@@ -51,6 +51,13 @@ model RefreshToken {
   @@map("refresh_tokens")
 }
 
+
+// ← add this enum
+enum TreatmentLine {
+  LINE1
+  LINE2
+  LINE3
+}
 // ============ PATIENTS ============
 
 model Patient {
@@ -62,6 +69,7 @@ model Patient {
   phone               String
   alternatePhone      String?     @map("alternate_phone")
   address             String?
+    treatmentLine       TreatmentLine @default(LINE1) @map("treatment_line")  // ← add
   artStartDate        String      @map("art_start_date")
   currentRegimen      String      @map("current_regimen")
   artStatus           ArtStatus   @default(ACTIVE) @map("art_status")

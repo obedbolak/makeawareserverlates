@@ -1,6 +1,7 @@
 import { Patient as PrismaPatient, ArtStatus, Gender } from "@prisma/client";
 
 export type Patient = PrismaPatient;
+export type TreatmentLine = "LINE1" | "LINE2" | "LINE3";
 
 export interface CreatePatientInput {
   uniqueCode?: string;
@@ -11,6 +12,7 @@ export interface CreatePatientInput {
   alternatePhone?: string;
   address?: string;
   artStartDate: string;
+  treatmentLine: TreatmentLine; // ← add
   currentRegimen: string;
   artStatus?: ArtStatus;
   nextAppointmentDate?: string;
@@ -23,6 +25,7 @@ export interface UpdatePatientInput {
   alternatePhone?: string;
   address?: string;
   currentRegimen?: string;
+  treatmentLine?: TreatmentLine; // ← add
   artStatus?: ArtStatus;
   nextAppointmentDate?: string;
 }
@@ -39,6 +42,7 @@ export function formatPatientResponse(patient: PrismaPatient) {
     alternatePhone: patient.alternatePhone,
     address: patient.address,
     artStartDate: patient.artStartDate,
+    treatmentLine: patient.treatmentLine.toLowerCase(),
     currentRegimen: patient.currentRegimen,
     artStatus: patient.artStatus.toLowerCase().replace(/_/g, " "),
     nextAppointmentDate: patient.nextAppointmentDate,

@@ -1,7 +1,7 @@
 {
   "name": "makeaware-server",
   "version": "1.0.0",
-  "description": "HIV Management System Backend API with Socket.io",
+  "description": "CheckMe Backend API with Socket.io",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

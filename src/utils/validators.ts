@@ -57,6 +57,10 @@ export const createPatientSchema = z
     phone: z.string().min(10, "Phone must be at least 10 digits"),
     artStartDate: z.string().min(1, "ART start date is required"),
     currentRegimen: z.string().min(1, "Current regimen is required"),
+    treatmentLine: z
+      .string()
+      .transform((val) => val.toUpperCase())
+      .pipe(z.enum(["LINE1", "LINE2", "LINE3"])),
 
     // Optional patient fields
     alternatePhone: z.string().optional(),
@@ -94,6 +98,11 @@ export const updatePatientSchema = z.object({
   address: z.string().optional().nullable(),
   artStartDate: z.string().optional(),
   currentRegimen: z.string().optional(),
+  treatmentLine: z
+    .string()
+    .transform((val) => val.toUpperCase())
+    .pipe(z.enum(["LINE1", "LINE2", "LINE3"]))
+    .optional(),
   artStatus: z
     .string()
     .transform((val) => val.toUpperCase())
